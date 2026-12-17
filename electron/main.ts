@@ -1,11 +1,16 @@
 import { validateNotice, callToastXml } from "./notifications";
 import { BackgroundNotice } from "./background";
+import { IslandBridge } from "./islandBridge";
 import {
   trustedRenderer,
   externalLink,
   validCaptureSource,
   permittedCapability,
 } from "./security";
+import type {
+  IslandCallStatePayload,
+  IslandMessagePayload,
+} from "../src/types/cbshub";
 import { pathToFileURL } from "node:url";
 import {
   app,
@@ -43,6 +48,14 @@ let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let quitting = false;
 let trayCallState = { inVoiceCall: false, reconnecting: false };
+const islandBridge = new IslandBridge({
+  onFocusWindow: () => restoreWindow(),
+  onCommand: (action) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("cbs:island-command", action);
+    }
+  },
+});
 const noticePath = () =>
   path.join(app.getPath("userData"), "desktop-notice.json");
 let noticeAcknowledged = false;
@@ -151,6 +164,7 @@ app.on("second-instance", () => {
 });
 app.on("before-quit", () => {
   quitting = true;
+  islandBridge.stop();
   tray?.destroy();
   tray = null;
 });
@@ -331,6 +345,16 @@ ipcMain.on("cbs:tray-state", (event, state: unknown) => {
   refreshTrayMenu();
 });
 
+ipcMain.on("cbs:island-state", (event, state: unknown) => {
+  if (!allowedSender(event) || !state || typeof state !== "object") return;
+  islandBridge.sendState(state as IslandCallStatePayload);
+});
+
+ipcMain.on("cbs:island-message", (event, message: unknown) => {
+  if (!allowedSender(event) || !message || typeof message !== "object") return;
+  islandBridge.sendMessage(message as IslandMessagePayload);
+});
+
 ipcMain.handle("cbs:desktop-state", (event) => {
   if (!allowedSender(event)) throw Error("Origem IPC não autorizada.");
   return {
@@ -480,6 +504,7 @@ if (primaryInstance)
 
     createWindow();
     createTray();
+    islandBridge.start();
     app.on("activate", restoreWindow);
   });
 

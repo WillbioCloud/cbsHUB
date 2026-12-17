@@ -182,6 +182,40 @@ export interface NativeNotice {
   title: string;
   body: string;
 }
+
+export type IslandCommandAction =
+  | "toggle_mute"
+  | "toggle_deafen"
+  | "leave_call"
+  | "focus_window"
+  | "toggle_screen_share";
+
+export interface IslandParticipantPayload {
+  id: string;
+  name: string;
+  avatar: string | null;
+  speaking: boolean;
+  muted: boolean;
+  deafened: boolean;
+  screen_sharing: boolean;
+}
+
+export interface IslandCallStatePayload {
+  in_call: boolean;
+  room_name: string;
+  muted: boolean;
+  deafened: boolean;
+  screen_sharing: boolean;
+  participants: IslandParticipantPayload[];
+}
+
+export interface IslandMessagePayload {
+  sender: string;
+  text: string;
+  channel: string | null;
+  timestamp: number;
+}
+
 export interface CbsHubElectronAPI {
   notifyNative: (notice: NativeNotice) => Promise<boolean>;
   onNotificationActivated: (listener: (id: string) => void) => () => void;
@@ -189,6 +223,11 @@ export interface CbsHubElectronAPI {
     inVoiceCall: boolean;
     reconnecting: boolean;
   }) => void;
+  sendIslandState?: (state: IslandCallStatePayload) => void;
+  sendIslandMessage?: (message: IslandMessagePayload) => void;
+  onIslandCommand?: (
+    listener: (action: IslandCommandAction) => void,
+  ) => () => void;
   getDesktopState: () => Promise<{ trayAvailable: boolean; hidden: boolean }>;
   getWindowState: () => Promise<{ isMaximized: boolean }>;
   onWindowStateChanged: (

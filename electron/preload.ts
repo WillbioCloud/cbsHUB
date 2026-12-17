@@ -1,5 +1,9 @@
 import { contextBridge, ipcRenderer } from "electron";
-import type { DesktopSourceItem, CbsHubElectronAPI } from "../src/types/cbshub";
+import type {
+  DesktopSourceItem,
+  CbsHubElectronAPI,
+  IslandCommandAction,
+} from "../src/types/cbshub";
 
 const api: CbsHubElectronAPI = {
   notifyNative: (notice) => ipcRenderer.invoke("cbs:notify", notice),
@@ -16,6 +20,18 @@ const api: CbsHubElectronAPI = {
       inVoiceCall: state.inVoiceCall,
       reconnecting: state.reconnecting,
     }),
+  sendIslandState: (state) => ipcRenderer.send("cbs:island-state", state),
+  sendIslandMessage: (message) =>
+    ipcRenderer.send("cbs:island-message", message),
+  onIslandCommand: (listener) => {
+    const handler = (_event: Electron.IpcRendererEvent, action: unknown) => {
+      if (typeof action === "string") {
+        listener(action as IslandCommandAction);
+      }
+    };
+    ipcRenderer.on("cbs:island-command", handler);
+    return () => ipcRenderer.removeListener("cbs:island-command", handler);
+  },
   getDesktopState: () => ipcRenderer.invoke("cbs:desktop-state"),
   getWindowState: () => ipcRenderer.invoke("cbs:window-state"),
   onWindowStateChanged: (listener) => {

@@ -1,6 +1,7 @@
 import { useMediaState } from "./lib/mediaState";
 import { BootSplash, ConnectionScreen } from "./components/ConnectionScreen";
 import { usePushToTalk } from "./hooks/usePushToTalk";
+import { useDynamicIslandBridge } from "./hooks/useDynamicIslandBridge";
 import { useShallow } from "zustand/react/shallow";
 import React, { useEffect, useState } from "react";
 import { TitleBar } from "./components/TitleBar";
@@ -34,6 +35,7 @@ import { ProfileDialog } from "./profiles/ProfileDialog";
 
 export const App: React.FC = () => {
   usePushToTalk();
+  useDynamicIslandBridge();
   const trayInVoice = useHubStore((s) => s.inVoiceCall),
     trayReconnecting = useMediaState((s) => s.reconnecting);
   useEffect(() => {
